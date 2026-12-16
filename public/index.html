@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Image Uploader</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="container">
+    <h1>Image Uploader</h1>
+    <p>Select a JPG image up to 10 MB.</p>
+    <form id="uploadForm">
+      <label for="imageInput">Choose image</label>
+      <input type="file" id="imageInput" accept="image/jpeg,.jpg,.jpeg" required>
+      <img id="preview" alt="Selected image preview" hidden>
+      <button id="uploadButton" type="submit" disabled>Upload Image</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

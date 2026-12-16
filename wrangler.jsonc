@@ -15,6 +15,9 @@
     "GITHUB_REPO": "taeyeongbeauty.com",
     "GITHUB_BRANCH": "main",
     "GITHUB_FOLDER": "nail",
-    "FILE_PREFIX": "nail"
+    "FILE_PREFIX": "nail",
+    "THUMB_FOLDER": "thumbs",
+    "VIEW_FOLDER": "view",
+    "GALLERY_FILE": "gallery.json"
   }
 }

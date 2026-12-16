@@ -2,9 +2,22 @@
 
 A small Cloudflare Worker with a mobile-friendly upload form. It accepts JPEG files up to 10 MB, finds the highest matching number in a GitHub directory, and creates the next filename (for example, nail54.jpg → nail55.jpg). Uploaded JPEG bytes are preserved.
 
+Each upload is saved as **one commit** that contains four files, so the website (taeyeongbeauty.com) can show the new photo right away:
+
+| File | Made by | Used for |
+|---|---|---|
+| `nail/nailN.jpg` | original upload | untouched original |
+| `thumbs/nailN.webp` | the browser (max 480×600) | gallery grid |
+| `view/nailN.webp` | the browser (max 1200×1200) | home slideshow and enlarged view |
+| `gallery.json` | the Worker (new entry added at the top) | list of photos the site reads |
+
+The thumbnails are created in the browser before upload, so no image service or GitHub Action is needed. If a browser cannot encode WebP (some older iOS versions), it uses JPEG and the files get a `.jpg` extension; `gallery.json` records the real paths.
+
+**Order of deployment:** the website branch that adds `gallery.json`, `thumbs/` and `view/` must be merged to `main` first. Until `gallery.json` exists in the destination repository, uploads fail on purpose (HTTP 502) instead of writing a partial list.
+
 ## Destination
 
-The configuration in wrangler.jsonc points to [leeyu01/taeyeongbeauty.com, main/nail](https://github.com/leeyu01/taeyeongbeauty.com/tree/main/nail). All five repository, branch, folder and prefix settings are configurable. The destination folder must already exist. This source repository is separate.
+The configuration in wrangler.jsonc points to [leeyu01/taeyeongbeauty.com, main/nail](https://github.com/leeyu01/taeyeongbeauty.com/tree/main/nail). The repository, branch, folder and prefix settings are configurable, as are `THUMB_FOLDER`, `VIEW_FOLDER` and `GALLERY_FILE` (defaults: `thumbs`, `view`, `gallery.json`). The destination folder and `gallery.json` must already exist. This source repository is separate.
 
 ## Setup (Windows PowerShell)
 
@@ -52,10 +65,12 @@ For a domain already in your Cloudflare account, add a Worker custom domain in S
 
 ## Notes and limitations
 
-- JPEG only: the server checks the MIME type and JPEG start/end markers, not a full image decode. It does not convert PNG, WebP, or HEIC, or strip EXIF metadata. Images in the public destination repository are public; do not upload private images.
-- No existing image is overwritten: the create request omits a file SHA. Concurrent conflicts trigger a fresh directory lookup and limited retries. Extremely busy workloads may need a Durable Object.
+- JPEG only for the original: the server checks the MIME type and JPEG start/end markers, not a full image decode. It does not convert PNG, WebP, or HEIC, or strip EXIF metadata. Images in the public destination repository are public; do not upload private images.
+- No existing image is overwritten: the number is taken from the latest commit and the branch is moved with a non-forced update. If someone else committed in the meantime, the Worker starts over from the new commit (up to 5 attempts). Extremely busy workloads may need a Durable Object.
+- Deleting a photo is not supported here. Remove it on GitHub (original, thumbnail, view image and its entry in `gallery.json`), or delete the original and run `python3 scripts/build_gallery.py` in the website repository.
 - Directory listings of 1,000 or more entries are rejected to avoid assigning a number from an incomplete listing. For larger directories, migrate to the Git Trees API or a coordinated counter.
 - Deleting the highest numbered file permits reuse of its number on the next upload.
 - Cloudflare Access is an external security control, not an authentication implementation in this source code. Do not enable the production token on an unprotected Worker.
 - Token permissions and branch rules must permit file creation. The Worker logs upstream status codes without returning GitHub error bodies to visitors.
+- Thumbnails must be WebP or JPEG; the server checks their file signatures and the thumbnail size fields.
 - Tests use mock responses, so they do not write to GitHub.
